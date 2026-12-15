@@ -2,55 +2,56 @@
 """DIY perfume recipe inspired by La Vie Est Belle's public notes.
 
 Writes one short recipe (800 characters or fewer) to /output/entry.txt
-for the make.fun judge. The blend is built base first, heart next, top
-last, in 0.3 g steps a kitchen scale can weigh: 5.4 g of fragrance
-oils plus 24.6 g of perfumer's alcohol makes a 30.0 g batch at about
-18% fragrance. It is an original inspired-by blend from public notes,
-not the proprietary formula.
+for the make.fun judge. Every amount is a whole gram, so a kitchen
+scale can weigh it: 12 g of alcohol-soluble perfume oils plus 68 g of
+perfumer's alcohol makes an 80 g batch at 15% fragrance, about 97 ml
+in a 100 ml spray bottle. It is an original inspired-by blend from
+public notes, not the proprietary formula.
 """
 
 import os
 from pathlib import Path
 
-RECIPE = """Sweet Iris, Kitchen Batch 30.0 g (inspired by La Vie Est Belle's public notes, not its formula)
-Base first in a clean glass: praline 0.9 g, vanilla 0.9 g, tonka bean 0.6 g, patchouli 0.3 g. Stir 30 seconds; this sweet floor is the signature.
-Heart next: iris 0.9 g, jasmine 0.6 g, orange blossom 0.3 g. Stir until clear; iris keeps it powdery, not candy.
-Top last: pear 0.6 g, blackcurrant 0.3 g. Slowly add perfumer's alcohol 24.6 g, stir 1 minute, funnel into a 30 ml spray bottle. Total 30.0 g, about 18% fragrance.
-Macerate 14 days in a dark cupboard, shaking gently once a day in week one, then rest 2 days before spraying.
-Patch test: spray once inside the elbow, wait 24 hours, and skip it if redness or itching occurs."""
+RECIPE = """Sweet Iris & Praline, 80 g (inspired by La Vie Est Belle's public notes, not its formula)
+Whole grams only, weighable on a kitchen scale. Alcohol-soluble perfume oils; tare (zero) after each one into a clean glass.
+Top: pear 2 g, blackcurrant 1 g.
+Heart: iris 2 g, jasmine 1 g, orange blossom 1 g.
+Base: praline 2 g, vanilla 1 g, tonka bean 1 g, patchouli 1 g.
+Stir oils 20 seconds: pear sparkle, powdery iris, warm praline. Add perfumer's alcohol 68 g (oils 12 g + alcohol 68 g = 80 g, 15%), stir 1 minute until clear, funnel into a 100 ml spray bottle and cap tightly.
+Label the date. Macerate 14 days in a dark cupboard, invert daily in week 1, then leave it alone; spray from day 15.
+Patch test: spray once inside your elbow, wait 24 hours, skip it if redness or itching appears."""
 
-# Every public note, in the order the recipe works it: base, heart, top.
+# Every public note with its whole-gram amount, top, heart, base.
 NOTES = (
-    "praline", "vanilla", "tonka bean", "patchouli",
-    "iris", "jasmine", "orange blossom",
-    "pear", "blackcurrant",
+    ("pear", 2), ("blackcurrant", 1),
+    ("iris", 2), ("jasmine", 1), ("orange blossom", 1),
+    ("praline", 2), ("vanilla", 1), ("tonka bean", 1), ("patchouli", 1),
 )
-
-# Grams per ingredient, same order as NOTES, then the alcohol.
-GRAMS = (0.9, 0.9, 0.6, 0.3, 0.9, 0.6, 0.3, 0.6, 0.3)
-ALCOHOL_G = 24.6
+ALCOHOL_G = 68
 
 
 def validate(text: str) -> None:
     """Check the recipe against the brief before anything is written."""
     assert 1 <= len(text) <= 800, "the gate allows 1 to 800 characters"
     lowered = text.lower()
-    for note in NOTES:
-        assert note in lowered, f"missing public note: {note}"
-    # Each note carries its weighable amount, in grams.
-    for note, grams in zip(NOTES, GRAMS):
-        assert f"{note} {grams:.1f} g" in lowered or \
-            f"{note} oil {grams:.1f} g" in lowered, f"amount for {note}"
-    assert f"alcohol {ALCOHOL_G:.1f} g" in lowered, "alcohol in grams"
-    # The amounts add up to the stated 30.0 g batch.
-    assert abs(sum(GRAMS) + ALCOHOL_G - 30.0) < 1e-9, "total is 30.0 g"
-    assert abs(sum(GRAMS) / 30.0 - 0.18) < 1e-9, "about 18% fragrance"
-    # Mixing order is stated plainly: base, heart, top, macerate.
+    for note, grams in NOTES:
+        assert f"{note} {grams} g" in lowered, f"amount for {note}"
+    assert f"alcohol {ALCOHOL_G} g" in lowered, "alcohol in grams"
+    # The amounts add up to the stated 80 g batch at 15% fragrance.
+    oils = sum(grams for _, grams in NOTES)
+    assert oils == 12 and oils + ALCOHOL_G == 80, "total is 80 g"
+    assert oils / 80 == 0.15, "15% fragrance"
+    # Layers are listed top, heart, base, then mixing and maceration.
     order = [lowered.index(word) for word in
-             ("base first", "heart next", "top last", "macerate")]
+             ("top:", "heart:", "base:", "stir oils", "macerate")]
     assert order == sorted(order), "steps in order"
+    # Whole grams only: no decimal amount a kitchen scale cannot weigh.
+    assert "whole grams only" in lowered, "whole-gram promise stated"
+    for note, grams in NOTES:
+        assert f"{note} {grams}.0 g" not in lowered, f"decimal {note}"
     # One patch-test note closes the recipe, nothing after it.
-    assert text.rstrip().endswith("redness or itching occurs."), "patch test last"
+    assert text.rstrip().endswith("redness or itching appears."), \
+        "patch test last"
     assert lowered.count("patch test") == 1, "one patch-test note"
 
 
